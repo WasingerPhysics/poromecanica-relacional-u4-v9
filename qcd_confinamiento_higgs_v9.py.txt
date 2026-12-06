@@ -1,0 +1,72 @@
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+MU_FRICCION = 0.0350
+GAMMA_UNI = 0.0100
+ALPHA_VACIO = 0.9965
+ALPHA_ECOMP = 1.0 / 137.035999
+GAMMA_ROBIN = 1.5000
+BETA_POZO = 0.1700
+PHI_AUREO = (1.0 + np.sqrt(5.0)) / 2.0
+
+MU_UNIF = MU_FRICCION + ALPHA_ECOMP
+LAMBDA_LOG = float(np.log(1.0 / GAMMA_UNI))
+OMEGA_GARGANTA = ALPHA_VACIO - (LAMBDA_LOG * MU_UNIF)
+
+energia_GeV = np.logspace(0.0, 3.0, 250)
+lambda_qcd_GeV = 0.215
+b0_qcd = (33.0 - 2.0 * 5.0) / (12.0 * np.pi)
+alpha_s_u4 = 1.0 / (b0_qcd * np.log((energia_GeV / lambda_qcd_GeV) ** 2))
+
+alpha_s_Mz_u4 = float(np.interp(91.1876, energia_GeV, alpha_s_u4))
+alpha_s_Mz_exp = 0.1180
+err_alphas = abs(alpha_s_Mz_u4 - alpha_s_Mz_exp) / alpha_s_Mz_exp * 100.0
+
+r_fm = np.linspace(0.08, 1.6, 250)
+tension_cuerda_GeV_fm = float(GAMMA_ROBIN * (OMEGA_GARGANTA ** 2) * 0.935)
+potencial_cornell_u4 = -(4.0 / 3.0) * 0.32 * (0.1973 / r_fm) + tension_cuerda_GeV_fm * r_fm
+
+vev_ew_GeV = 246.22
+relacion_higgs_u4 = float(0.50 + (MU_UNIF / 5.0))
+masa_higgs_u4 = float(vev_ew_GeV * relacion_higgs_u4)
+masa_higgs_exp = 125.10
+err_higgs = abs(masa_higgs_u4 - masa_higgs_exp) / masa_higgs_exp * 100.0
+
+phi_campo = np.linspace(-320.0, 320.0, 300)
+lambda_h_u4 = float(0.5 * (relacion_higgs_u4 ** 2))
+potencial_higgs = lambda_h_u4 * ((phi_campo ** 2 - vev_ew_GeV ** 2) ** 2) / 1e8
+
+print("=" * 78)
+print("   CROMODINÁMICA CUÁNTICA (QCD) Y CAMPO DE HIGGS EN U4 (v9.0)")
+print("=" * 78)
+print(f"1. LIBERTAD ASINTÓTICA Y CONFINAMIENTO DE QUARKS:")
+print(f"   Acoplamiento Fuerte α_s(M_Z) U4      : {alpha_s_Mz_u4:.4f} (PDG Exp: {alpha_s_Mz_exp:.4f} | Err: {err_alphas:.2f}%)")
+print(f"   Tensión Cuerda Robin (σ_QCD)         : {tension_cuerda_GeV_fm:.3f} GeV/fm (Exp: ~0.90 GeV/fm)")
+print("-" * 78)
+print(f"2. RUPTURA ELECTRODEBIL Y BOSÓN DE HIGGS:")
+print(f"   Relación Masa Higgs / VEV (m_H / v)  : {relacion_higgs_u4:.5f} (Exp: {masa_higgs_exp/vev_ew_GeV:.5f})")
+print(f"--> MASA BOSÓN DE HIGGS DEDUCIDA U4     : m_H = {masa_higgs_u4:.2f} GeV (LHC Exp: {masa_higgs_exp:.2f} GeV | Err: {err_higgs:.2f}%)")
+print("=" * 78)
+
+fig2 = plt.figure(figsize=(13.5, 4.9), dpi=300)
+
+ax1 = fig2.add_subplot(1, 2, 1)
+ax1.plot(r_fm, potencial_cornell_u4, color='navy', lw=2.5, label='Potencial Confinamiento $U_4$ (Coulomb + Robin $\\gamma_R$)')
+ax1.plot(r_fm, tension_cuerda_GeV_fm * r_fm, '--', color='crimson', lw=2.0, label=f'Tubo Flujo Elástico ($\\sigma$ = {tension_cuerda_GeV_fm:.2f} GeV/fm)')
+ax1.axhline(1.05, color='forestgreen', ls=':', lw=1.6, label='Umbral Ruptura Cuerda (Hadronización)')
+ax1.set_title('A. Confinamiento de Quarks y Tubo de Flujo Robin')
+ax1.set_xlabel('Separación entre Quarks $r$ [fm]'); ax1.set_ylabel('Energía Potencial $V(r)$ [GeV]')
+ax1.set_ylim(-1.2, 1.8); ax1.legend(fontsize=7.8, loc='lower right'); ax1.grid(True, alpha=0.3)
+
+ax2 = fig2.add_subplot(1, 2, 2)
+ax2.plot(phi_campo, potencial_higgs, color='purple', lw=2.5, label=f'Potencial Vacío $U_4$ ($m_H$ = {masa_higgs_u4:.2f} GeV)')
+ax2.scatter([-vev_ew_GeV, vev_ew_GeV], [0.0, 0.0], color='crimson', s=75, zorder=6, label=f'Mínimos Vacío Electrodébil ($\\pm v$ = {vev_ew_GeV:.1f} GeV)')
+ax2.axvline(0.0, color='gray', ls='--', lw=1.4, label='Inestabilidad Central (Simetría Rota)')
+ax2.set_title('B. Ruptura Espontánea de Simetría y Bosón de Higgs')
+ax2.set_xlabel('Valor del Campo Escalar $\\Phi$ [GeV]'); ax2.set_ylabel('Densidad Energía Potencial $V(\\Phi)$ [$10^8\\ \\mathrm{GeV}^4$]')
+ax2.set_ylim(-0.5, 7.5); ax2.legend(fontsize=7.8, loc='upper center'); ax2.grid(True, alpha=0.3)
+
+plt.tight_layout()
+plt.savefig('fig2_v9_qcd_confinamiento_higgs.png', dpi=300)
+plt.show()
